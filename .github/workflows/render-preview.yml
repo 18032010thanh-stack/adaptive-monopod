@@ -1,0 +1,43 @@
+name: Render example preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [aura-reel-render]
+    paths:
+      - 'engine/**'
+      - '.github/workflows/render-preview.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aura-reel-render
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install renderer and bake meshes
+        working-directory: engine
+        run: |
+          node setup.mjs
+      - name: Render preview frames
+        working-directory: engine
+        env:
+          SWIFTSHADER: '1'
+          S: '.4'
+          Q: '.8'
+          J: '1'
+          M: ./film_guard.js
+        run: node render.mjs still out/preview 1.2 6.9
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-reel-preview-frames
+          path: engine/out/preview/*.jpg
+          if-no-files-found: error
+          retention-days: 7
